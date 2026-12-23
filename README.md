@@ -1,47 +1,68 @@
-# Senior Cert FAQ Chatbot: 자격증 FAQ 챗봇 시스템
+# Senior Cert FAQ: 자격증 접수 안내 챗봇
 
-TF-IDF 기반 검색과 Gemini API를 활용한 지능형 자격증 시험 접수 FAQ 챗봇입니다.
+가상 고객(두두자격지원센터)의 발주 문서를 받아 만든 접수 화면, 문의 응대 챗봇, 관리 화면입니다.
+기관 이름, 안내 규정, 상담 기록 4,705건, 접수 자료는 강사가 제공한 교육용 가상 자료입니다.
 
-## 📊 시스템 구성
+| 화면 | 주소 |
+|---|---|
+| 챗봇 | https://senior-cert-faq.vercel.app/faq |
+| 검수 결과 | https://senior-cert-faq.vercel.app/quality.html |
+| 접수 화면 | https://senior-cert-faq.vercel.app |
+| 답변 관리 | https://senior-cert-faq.vercel.app/manage-faq.html |
+| 접수 현황 | https://senior-cert-faq.vercel.app/admin.html |
 
-### Stage 3 → 4 → 5 → 6 진화
+## 고객의 요구와 답변 순서
 
-| Stage | 항목 수 | 검색 방식 | 주요 기능 |
-|-------|--------|---------|---------|
-| 3 | 40개 | 키워드+토큰 | 기본 매칭 |
-| 4 | 4,705개 | 키워드+토큰+동의어 | 동의어 확장 |
-| 5 | 4,705개 | TF-IDF | 정확한 유사도 |
-| **6** | **4,705개** | **TF-IDF** | **Gradio 관리자 UI** |
+발주 문서에서 가장 강조한 요구는 "문서에 있는 것만 답하고, 없는 것은 모른다고 답한다"입니다.
+챗봇은 자격증과 주제를 먼저 정한 뒤 아래 순서로 답을 고릅니다.
 
-## 🚀 배포 방식
+1. 실기, 시험장 주차, 합격 가능성처럼 안내하지 않기로 한 질문은 범위를 알립니다.
+2. 운영자가 관리 화면에서 고친 답이 있으면 그 답을 씁니다.
+3. 안내 규정(`02_안내규정.md`)에 있는 금액과 날짜, 환불 기준은 규정대로 답합니다.
+4. 규정에 "확인 못 함"으로 적힌 8가지는 상담 기록에 숫자가 있어도 모른다고 답합니다.
+5. 규정에 없는 주제는 상담 기록에서 같은 자격증, 같은 주제의 답을 찾습니다.
+6. 자료에 없으면 모른다고 답하고 확인할 곳을 알려 줍니다.
 
-### 1️⃣ Vercel (프로덕션)
-- 메인 페이지: https://senior-cert-faq.vercel.app
-- FAQ 챗봇: https://senior-cert-faq.vercel.app/faq
-- API: https://senior-cert-faq.vercel.app/api/faq
-- 관리자: https://senior-cert-faq.vercel.app/admin.html
+고객에게 유료 서비스를 쓸 예산이 없어, 유료 AI를 호출하지 않고 규정과 검색으로 답합니다.
 
-### 2️⃣ Hugging Face Spaces (Stage 6 Gradio)
-- 챗봇 탭 (TF-IDF 검색)
-- FAQ 관리 탭 (추가/삭제/검색)
-- 자동 TF-IDF 재구축
+## 발주 문서 기준 검수 결과
 
-### 3️⃣ 웹 UI 포팅 (Vercel 통합)
-- Gradio → HTML/JavaScript 변환
-- 현재 아키텍처 통합
+`node eval/acceptance_test.cjs`로 같은 질문 86개를 다시 확인할 수 있습니다. 정답은 발주 문서와 안내 규정에 적힌 값입니다.
 
-## 🔧 기술 스택
+| 확인 항목 | 질문 | 7단계 | 8단계 |
+|---|---|---|---|
+| 응시료를 문서대로 답한다. "접수비", "시험비"라고 물어도 답한다 | 16 | 11 | 16 |
+| 실기를 물으면 필기 접수만 돕는다고 답한다 | 8 | 0 | 8 |
+| 확인하지 못했거나 답할 수 없는 내용은 모른다고 답한다 | 22 | 0 | 22 |
+| 접수 시기를 정기, 상시, 연 1회에 맞게 답한다 | 14 | 0 | 14 |
+| 접수하는 곳, 환불 기준, 필기 합격의 유효 기간을 답한다 | 18 | 6 | 18 |
+| 다른 이름을 알아듣고, 자격증을 모르면 되묻는다 | 8 | 7 | 8 |
+| 합계 | 86 | 24 | 86 |
 
-- **프론트엔드**: HTML5, JavaScript, CSS3
-- **백엔드**: Node.js (Vercel Functions)
-- **AI**: Gemini 3.5-flash API
-- **검색**: TF-IDF + Cosine Similarity
-- **데이터**: 4,705개 JSONL 형식
+7단계에서 고친 "다른 자격증의 자료로 답하는 문제"의 결과(38.0% → 0.0%)와 방법은 [eval/README.md](eval/README.md)에 있습니다.
 
-## 📄 라이선스
+## 단계별 변화
 
-MIT
+| 단계 | 자료 | 바뀐 점 |
+|---|---|---|
+| 3 | 40건 | 단어 일치 검색 |
+| 4 | 4,705건 | 동의어 추가 |
+| 5 | 4,705건 | TF-IDF 검색 |
+| 6 | 4,705건 | Gradio 관리 화면 |
+| 7 | 4,705건 | 자격증을 먼저 찾아 검색 범위를 좁힘, 전화 상담 녹취 활용 |
+| 8 | 4,705건 + 안내 규정 | 규정 우선, 확인하지 못한 내용은 답하지 않음, 주제별 답변, 운영자 수정과 받은 질문 기록 |
 
----
+## 구성
 
-**최종 버전**: Stage 6 (2026-08-20)
+| 파일 | 하는 일 |
+|---|---|
+| `api/faq.js` | 자격증과 주제를 정하고 답을 고름 |
+| `api/_policy.js` | 안내 규정의 금액, 날짜, 기준과 확인하지 못한 8가지 |
+| `api/_store.js` | 운영자가 고친 답변과 받은 질문 (Supabase) |
+| `public/faq/index.html` | 챗봇 화면 |
+| `public/quality.html` | 검수 결과 화면 |
+| `public/manage-faq.html` | 답변 관리 화면 |
+| `supabase/migrations/20261223000000_faq_edits_and_questions.sql` | 표와 권한. 운영자로 등록한 이메일만 고칠 수 있음 |
+| `eval/` | 검수 질문과 채점 스크립트 |
+
+Vercel(정적 화면, Node.js 함수)과 Supabase(PostgreSQL)를 씁니다.
