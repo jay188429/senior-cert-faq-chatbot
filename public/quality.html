@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Senior Cert FAQ | 챗봇 검수 결과</title>
+<meta name="application-name" content="Senior Cert FAQ">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<style>
+:root{--ink:#17202a;--muted:#56626d;--blue:#075985;--line:#cbd5e1;--soft:#e0f2fe;--old:#94a3b8}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#fff;color:var(--ink);font:17px/1.65 "Apple SD Gothic Neo","Noto Sans KR",sans-serif}
+main{max-width:980px;margin:auto;padding:30px 18px 80px}
+h1{font-size:32px;line-height:1.25;margin:0 0 8px}h2{font-size:23px;margin:40px 0 8px}p{margin:0 0 12px;max-width:70ch}.muted{color:var(--muted);font-size:15px}a{color:var(--blue);font-weight:700}
+.score{display:grid;grid-template-columns:110px 1fr 84px;gap:12px;align-items:center;margin:8px 0}.score div{height:28px;background:var(--soft)}.score i{display:block;height:100%;background:var(--old)}.score.n i{background:var(--blue)}.score b{font-size:21px;text-align:right;font-variant-numeric:tabular-nums}
+details{border-top:1px solid var(--line)}details:last-child{border-bottom:1px solid var(--line)}
+summary{display:grid;grid-template-columns:1fr auto;gap:14px;padding:14px 2px;cursor:pointer;font-weight:700;font-size:18px;list-style:none}summary::-webkit-details-marker{display:none}summary small{display:block;color:var(--muted);font-size:14px;font-weight:400}summary span{white-space:nowrap;font-variant-numeric:tabular-nums;font-weight:400}summary b{color:var(--blue)}
+.row{border-top:1px solid var(--line);padding:12px 2px 14px}.row>b{display:block;margin-bottom:6px}.two{display:grid;grid-template-columns:1fr 1fr;gap:18px}.two small{display:block;font-weight:700;font-size:14px;color:var(--muted)}.two .new small{color:var(--blue)}.two .bad{color:var(--muted)}
+:focus-visible{outline:3px solid #facc15;outline-offset:2px}
+@media(max-width:640px){h1{font-size:27px}.two{grid-template-columns:1fr;gap:8px}.score{grid-template-columns:1fr 80px}.score div{grid-column:1/-1;grid-row:2}}
+</style>
+</head>
+<body>
+<main>
+<h1>챗봇 검수 결과</h1>
+<p>고객의 발주 문서와 안내 규정에 적힌 요구를 질문 86개로 바꾸고, 고치기 전과 고친 뒤의 답을 비교했습니다. 정답은 규정에 적힌 값입니다.</p>
+<div class="score"><span>고치기 전</span><div><i id="b0"></i></div><b id="s0"></b></div>
+<div class="score n"><span>고친 뒤</span><div><i id="b1"></i></div><b id="s1"></b></div>
+<p class="muted" style="margin-top:14px">발주 문서, 안내 규정, 상담 기록은 교육용 가상 자료입니다. <a href="/faq">챗봇에 직접 물어보기</a></p>
+<h2>확인 항목별 결과</h2>
+<p class="muted">항목을 누르면 질문과 두 답을 볼 수 있습니다.</p>
+<div id="items"></div>
+</main>
+<script>
+const $ = id => document.getElementById(id), el = (t, p = {}, ...k) => { const n = Object.assign(document.createElement(t), p); n.append(...k); return n; };
+fetch('/quality.json').then(r => r.json()).then(R => {
+  const n = R.length, c = k => R.filter(r => r[k]).length;
+  for (const i of [0, 1]) { $('s' + i).textContent = `${c('p' + i)} / ${n}`; $('b' + i).style.width = c('p' + i) / n * 100 + '%'; }
+  const by = new Map(); R.forEach(r => by.set(r.i, [...(by.get(r.i) || []), r]));
+  $('items').append(...[...by].map(([k, v]) => el('details', {}, el('summary', {}, el('div', {}, k, el('small', { textContent: v[0].b })), el('span', {}, `${v.filter(r => r.p0).length} → `, el('b', { textContent: `${v.filter(r => r.p1).length} / ${v.length}` }))),
+    ...v.map(r => el('div', { className: 'row' }, el('b', { textContent: r.q }), el('div', { className: 'two' }, el('div', { className: r.p0 ? '' : 'bad' }, el('small', { textContent: '고치기 전' }), r.a0), el('div', { className: 'new' }, el('small', { textContent: '고친 뒤' }), r.a1)))))));
+});
+</script>
+</body>
+</html>

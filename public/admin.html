@@ -12,29 +12,15 @@
 </style>
 </head>
 <body>
-<div id="passwordModal" style="position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.5);z-index:100">
-<div style="background:white;padding:30px;border-radius:12px;box-shadow:0 24px 70px rgba(23,32,42,.33);width:min(100%,400px)">
-<h2 style="margin:0 0 10px">관리자 접근</h2>
-<p style="color:var(--muted);margin:0 0 5px">비밀번호를 입력하세요</p>
-<p style="color:var(--danger);font-weight:800;margin:0 0 20px;font-size:14px">⚠️ 비밀번호 없음</p>
-<input type="password" id="passwordInput" placeholder="비밀번호" style="width:100%;padding:12px;border:2px solid var(--line);border-radius:8px;margin-bottom:12px;font-size:16px">
-<p id="passwordStatus" style="color:var(--danger);font-weight:800;margin:12px 0 0;display:none">비밀번호 없음</p>
-<div style="display:flex;gap:12px;margin-top:16px">
-<button class="button secondary" style="flex:1" onclick="checkPassword()">확인</button>
-<button class="button secondary" style="flex:1" onclick="showNoPassword()">취소</button>
-</div>
-</div>
-</div>
-
-<main style="display:none" id="mainContent">
+<main id="mainContent">
 <header>
 <div>
 <h1>관리자 대시보드</h1>
-<p style="color: var(--muted); margin: 4px 0 0;">접수 현황 관리</p>
+<p style="color: var(--muted); margin: 4px 0 0;">시연용 가상 접수 자료입니다. 이름과 전화번호는 가려서 보여 줍니다.</p>
 </div>
 <div style="display:flex;gap:10px;align-items:center;">
 <a href="/" class="button secondary" style="text-decoration:none;font-size:14px;min-height:44px;padding:8px 16px;">홈으로</a>
-<button class="button danger" onclick="logout()" style="font-size:14px;min-height:44px;padding:8px 16px;">로그아웃</button>
+<a href="/manage-faq.html" class="button secondary" style="text-decoration:none;font-size:14px;min-height:44px;padding:8px 16px;">챗봇 답변 관리</a>
 </div>
 </header>
 
@@ -76,11 +62,10 @@
 <th>전화번호</th>
 <th>자격증</th>
 <th>접수일</th>
-<th>관리</th>
 </tr>
 </thead>
 <tbody id="dataTable">
-<tr><td colspan="5" style="text-align:center;color:var(--muted)">데이터 로딩 중...</td></tr>
+<tr><td colspan="4" style="text-align:center;color:var(--muted)">데이터 로딩 중...</td></tr>
 </tbody>
 </table>
 </div>
@@ -93,29 +78,10 @@ window.SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXB
 </script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
-const ADMIN_PASSWORD = '';
-
-function checkPassword() {
-  const input = document.querySelector('#passwordInput').value;
-
-  if (ADMIN_PASSWORD === '' || input === ADMIN_PASSWORD) {
-    document.querySelector('#passwordModal').style.display = 'none';
-    document.querySelector('#mainContent').style.display = 'block';
-    loadData();
-  } else {
-    document.querySelector('#passwordStatus').textContent = '비밀번호가 틀렸습니다';
-    document.querySelector('#passwordStatus').style.display = 'block';
-  }
-}
-
-function showNoPassword() {
-  document.querySelector('#passwordStatus').textContent = '비밀번호 없음';
-  document.querySelector('#passwordStatus').style.display = 'block';
-}
-
-document.querySelector('#passwordInput').addEventListener('keypress', (e) => {
-  if (e.key === 'Enter') checkPassword();
-});
+// 시연 화면이라 로그인 없이 열린다. 이름은 첫 글자, 전화번호는 뒤 네 자리만 보여 준다.
+const maskName = name => { const n = String(name || ''); return n ? n[0] + '*'.repeat(Math.max(n.length - 1, 1)) : ''; };
+const maskPhone = phone => { const d = String(phone || '').replace(/\D/g, ''); return d.length >= 8 ? `${d.slice(0, 3)}-****-${d.slice(-4)}` : ''; };
+const safe = value => String(value ?? '').replace(/[&<>'"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' }[c]));
 
 const SUPABASE_URL = window.SUPABASE_URL;
 const SUPABASE_ANON_KEY = window.SUPABASE_ANON_KEY;
@@ -136,7 +102,7 @@ async function loadData() {
     applyFilters();
   } catch (err) {
     console.error('데이터 로드 오류:', err);
-    document.querySelector('#dataTable').innerHTML = '<tr><td colspan="5" style="text-align:center;color:var(--danger)">데이터 로드 중 오류가 발생했습니다.</td></tr>';
+    document.querySelector('#dataTable').innerHTML = '<tr><td colspan="4" style="text-align:center;color:var(--danger)">데이터 로드 중 오류가 발생했습니다.</td></tr>';
   }
 }
 
@@ -189,7 +155,7 @@ function renderTable(data) {
   let todayCount = 0;
 
   if (!data || data.length === 0) {
-    tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:var(--muted)">해당하는 접수 데이터가 없습니다.</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;color:var(--muted)">해당하는 접수 데이터가 없습니다.</td></tr>';
     document.querySelector('#totalCount').textContent = '0';
     document.querySelector('#todayCount').textContent = '0';
     return;
@@ -203,43 +169,16 @@ function renderTable(data) {
 
     const tr = document.createElement('tr');
     tr.innerHTML = `
-      <td>${row.name}</td>
-      <td>${row.phone}</td>
-      <td>${row.certificate}</td>
+      <td>${safe(maskName(row.name))}</td>
+      <td>${maskPhone(row.phone)}</td>
+      <td>${safe(row.certificate)}</td>
       <td>${date}</td>
-      <td>
-        <button class="button secondary" style="font-size:12px;padding:6px 12px" onclick="deleteRow('${row.id}')">삭제</button>
-      </td>
     `;
     tbody.appendChild(tr);
   });
 
   document.querySelector('#totalCount').textContent = data.length;
   document.querySelector('#todayCount').textContent = todayCount;
-}
-
-async function deleteRow(id) {
-  if (!confirm('정말 삭제하시겠습니까?')) return;
-
-  try {
-    const { error } = await supabaseClient
-      .from('applications')
-      .delete()
-      .eq('id', id);
-
-    if (error) throw error;
-    alert('삭제되었습니다.');
-    loadData();
-  } catch (err) {
-    alert('삭제 중 오류가 발생했습니다.');
-    console.error(err);
-  }
-}
-
-function logout() {
-  if (confirm('로그아웃 하시겠습니까?')) {
-    window.location.href = '/';
-  }
 }
 
 loadData();
